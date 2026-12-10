@@ -218,3 +218,42 @@ button:hover { animation: meneo 0.5s; }
 .logo { cursor: pointer; }
 @media (max-width: 860px) { .opciones { grid-template-columns: 1fr; } }
 @media (display-mode: standalone) { #top { margin-top: max(18px, env(safe-area-inset-top)); } body { padding-bottom: env(safe-area-inset-bottom); } }
+
+/* ---- Pulido estético: colores del mismo tono, inicio grande, minijuegos ---- */
+.nivel:nth-child(5n+1) { --bg: #e0efff; --c: #8fbcff; }
+.nivel:nth-child(5n+2) { --bg: #ffe6f1; --c: #ff9cc4; }
+.nivel:nth-child(5n+3) { --bg: #fff3c9; --c: #ffd25e; }
+.nivel:nth-child(5n+4) { --bg: #e3f8ef; --c: #7fdcb5; }
+.nivel:nth-child(5n) { --bg: #ece3ff; --c: #b9a0f5; }
+.nivel { box-shadow: 0 8px 22px rgba(124, 140, 248, 0.12); }
+
+#menu { min-height: calc(100vh - 100px); display: flex; flex-direction: column; }
+#menu .hero { padding: 38px 52px; }
+.opciones { flex: 1; margin-top: 26px; gap: 28px; }
+.opciones .nivel { min-height: clamp(280px, 40vh, 460px); padding: 40px 44px; padding-right: 240px; justify-content: center; gap: 6px; border-radius: 44px; box-shadow: var(--sombra); }
+#irNiveles { background: linear-gradient(135deg, #dcebff, #ece3ff); }
+#irJuegos { background: linear-gradient(135deg, #fff2c4, #ffe3ef); }
+.opciones .tit { font-size: clamp(34px, 4vw, 52px); line-height: 1.05; }
+.opciones small { font-size: 19px; max-width: 300px; }
+.opciones .mascota { position: absolute; right: 22px; bottom: 18px; width: clamp(150px, 16vw, 230px); height: auto; aspect-ratio: 1; margin: 0; }
+#irNiveles .mascota { color: #8fbcff; } #irJuegos .mascota { color: #ffd25e; }
+.opciones .estado { margin-top: 18px; font-size: 18px; padding: 8px 24px; background: var(--tinta); color: #fff; }
+.herramientas { justify-content: center; margin-top: 30px; }
+
+.libre { margin-top: 26px; }
+.juegos { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.juego { position: relative; overflow: hidden; min-height: 250px; padding: 30px 34px; padding-right: 170px; border-radius: 36px; box-shadow: var(--sombra); transition: scale 0.2s ease; }
+.juego:nth-child(1) { background: linear-gradient(135deg, #fff3c9, #ffe9d6); }
+.juego:nth-child(2) { background: linear-gradient(135deg, #ffe6f1, #ece3ff); }
+.juego:hover { scale: 0.98; animation: sacude 0.5s; }
+.juego h3 { font-size: 28px; line-height: 1.1; }
+.juego small { align-self: flex-start; background: #fff; color: var(--tinta); border-radius: 999px; padding: 4px 14px; font-family: 'Quicksand', sans-serif; font-weight: 700; }
+.juego button { margin-top: auto; }
+.juegoMono { position: absolute; right: 18px; bottom: 14px; width: 130px; height: 130px; animation: flota 4s ease-in-out infinite; filter: drop-shadow(0 0 1px rgba(58, 47, 102, 0.55)) drop-shadow(0 3px 0 rgba(58, 47, 102, 0.16)); }
+.juego:nth-child(1) .juegoMono { color: #ffd25e; } .juego:nth-child(2) .juegoMono { color: #ff9cc4; }
+@media (max-width: 860px) {
+  #menu { min-height: auto; }
+  .opciones .nivel { min-height: 240px; padding: 30px 28px; padding-right: 150px; }
+  .opciones .mascota { width: 130px; right: 12px; }
+  .juego { padding-right: 130px; } .juegoMono { width: 100px; height: 100px; }
+}
