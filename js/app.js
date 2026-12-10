@@ -14,7 +14,7 @@ try { datos = await (await fetch("senas.json")).json(); } catch (e) { console.er
 
 function aviso(txt) {
   let a = document.getElementById("aviso");
-  if (!a) { a = document.createElement("div"); a.id = "aviso"; a.setAttribute("role", "alert"); document.getElementById("inicio").prepend(a); }
+  if (!a) { a = document.createElement("div"); a.id = "aviso"; a.setAttribute("role", "alert"); document.getElementById("menu").prepend(a); }
   a.textContent = txt;
 }
 if (location.protocol === "file:") aviso("Abre Monvi desde un servidor (localhost o internet), no con doble clic en el archivo. Si no, la cámara y los datos no cargan.");
@@ -279,17 +279,19 @@ function rachaVisible() { // si pasó más de un día sin practicar, se muestra 
 }
 
 // ---------- Pantalla principal ----------
-let pantalla = "inicio";
+let pantalla = "menu", vista = "menu"; // vista: menu | inicio (niveles) | minijuegos
+function ir(v) { ["menu", "inicio", "minijuegos", "leccion"].forEach((x) => $(x).classList.toggle("oculto", x !== v)); pantalla = v; window.scrollTo(0, 0); }
+function irA(v) { vista = v; pintarInicio(); }
 
 function pintarInicio() {
-  pantalla = "inicio";
-  $("inicio").classList.remove("oculto");
-  $("leccion").classList.add("oculto");
+  ir(vista);
   $("xpTotal").textContent = guardado.xp;
   $("racha").textContent = rachaVisible();
   $("saludo").textContent = guardado.nombre ? `¡Qué onda, ${bonito(guardado.nombre)}!` : "";
   $("saludo").classList.toggle("oculto", !guardado.nombre);
   $("cambiarNombre").textContent = guardado.nombre ? "Cambiar mi nombre" : "Poner mi nombre";
+  $("recReloj").textContent = `Récord: ${guardado.records?.reloj || 0} palabras`;
+  $("recRelampago").textContent = `Récord: ${guardado.records?.relampago || 0} letras`;
 
   const mapa = $("mapa");
   mapa.innerHTML = "";
@@ -309,9 +311,73 @@ function pintarInicio() {
 
 $("demo").onclick = () => { guardado.demo = !guardado.demo; guardar(); pintarInicio(); };
 $("reiniciar").onclick = () => {
-  if (!confirm("¿Borrar XP, racha, nombre y niveles completados de este navegador?")) return;
+  if (!confirm("¿Borrar XP, racha, nombre, récords y niveles completados de este navegador?")) return;
   guardado = { xp: 0, hechos: [], racha: 0, ultimoDia: "", demo: guardado.demo }; guardar(); pintarInicio();
 };
+
+// ---------- Navegación y minijuegos ----------
+$("irNiveles").onclick = $("heroNiveles").onclick = (e) => { e.preventDefault?.(); irA("inicio"); };
+$("irJuegos").onclick = () => irA("minijuegos");
+$("atras1").onclick = $("atras2").onclick = () => irA("menu");
+document.querySelector(".logo").onclick = () => { if (pantalla !== "leccion") irA("menu"); };
+
+const JUEGOS = {
+  reloj: { juego: "reloj", libre: true, titulo: "Deletreo contrarreloj", seg: 60, bonus: 3 },
+  relampago: { juego: "relampago", libre: true, titulo: "Letra relámpago", seg: 30, bonus: 0 },
+};
+$("jReloj").onclick = () => empezarNivel(JUEGOS.reloj);
+$("jRelampago").onclick = () => empezarNivel(JUEGOS.relampago);
+const SIN_MOV = "ABCDEFGHILMNOPRSTUVWY".split(""); // letras sin movimiento
+const PALABRAS = ["SOL", "MAR", "PAN", "OSO", "UVA", "SAL", "LUNA", "MESA", "CASA", "GATO", "PATO", "ROSA", "FLOR", "DEDO", "AMIGO", "HOLA", "TREN", "LIBRO", "PLAYA", "BESO", "VIDA", "NUBE", "DADO", "COLA", "MANO", "TIGRE", "RISA", "FIESTA", "ESCUELA", "CUNA", "DIENTE"];
+let finJuego = Infinity, puntos = 0, palabrasOk = 0;
+function generarJuego(n) {
+  const al = (a) => a[Math.floor(Math.random() * a.length)], out = [];
+  let ant = "", antP = "";
+  if (n.juego === "relampago") {
+    while (out.length < 90) { const l = al(SIN_MOV); if (l !== ant) { out.push({ tipo: "letra", clave: l, nueva: false }); ant = l; } }
+    return out;
+  }
+  while (out.length < 160) {
+    const w = al(PALABRAS);
+    if (w === antP || w[0] === ant) continue; // sin letras repetidas seguidas
+    [...w].forEach((l, pos) => out.push({ tipo: "letra", clave: l, palabra: w, pos }));
+    ant = w[w.length - 1]; antP = w;
+  }
+  return out;
+}
+async function cuentaAtras(mi) {
+  for (let s = 3; s > 0; s--) {
+    $("mensaje").className = ""; $("mensaje").textContent = `Prepárate… ${s}`;
+    await new Promise((r) => setTimeout(r, 900));
+    if (mi !== sesion) return;
+  }
+  $("mensaje").textContent = "¡Ya!"; enPausa = false; inicioOk = null;
+  finJuego = performance.now() + nivelActual.seg * 1000;
+}
+function relojJuego() {
+  const r = Math.ceil((finJuego - performance.now()) / 1000), ok = isFinite(r);
+  $("reloj").textContent = ok ? `Tiempo ${Math.max(r, 0)} s · ${nivelActual.juego === "reloj" ? palabrasOk + " palabras" : puntos + " letras"}` : "¿Listo?";
+  $("progresoNivel").style.width = ok ? Math.min(100, Math.max(0, (finJuego - performance.now()) / (nivelActual.seg * 10))) + "%" : "100%";
+  if (ok && r <= 0 && !terminado) terminarJuego();
+}
+function completarJuego() {
+  const it = items[indice]; puntos++;
+  if (nivelActual.juego === "reloj" && it.pos === it.palabra.length - 1) { palabrasOk++; finJuego += nivelActual.bonus * 1000; }
+  enPausa = true; $("mensaje").textContent = "¡Bien!"; $("mensaje").className = "ok";
+  const mi = sesion;
+  setTimeout(() => { if (mi !== sesion || terminado) return; indice++; if (indice >= items.length) { terminarJuego(); return; } mostrarItem(); enPausa = false; }, 250);
+}
+function terminarJuego() {
+  terminado = true;
+  const k = nivelActual.juego, pts = k === "reloj" ? palabrasOk : puntos, rec = guardado.records?.[k] || 0, nuevo = pts > rec;
+  if (nuevo) { guardado.records = { ...guardado.records, [k]: pts }; guardar(); }
+  $("usoFinal").setAttribute("href", pts > 0 ? "#m7feliz" : "#m7");
+  $("finalTitulo").textContent = nuevo ? "¡Nuevo récord!" : "¡Se acabó el tiempo!";
+  $("finalTexto").textContent = `${k === "reloj" ? "Palabras" : "Letras"}: ${pts}. Récord: ${Math.max(pts, rec)}.`;
+  if (nuevo) confeti();
+  $("reintentar").classList.remove("oculto"); $("final").classList.remove("oculto");
+}
+const tReq = () => (nivelActual.juego ? 500 : TIEMPO_REQUERIDO); // en los juegos basta medio segundo
 
 // ---------- Lección ----------
 const TIEMPO_REQUERIDO = 1000, XP_POR_ITEM = 10, PAUSA = 1200, LIMITE = 25000, VIDAS = 3;
@@ -319,6 +385,7 @@ let sesion = 0, nivelActual, items, indice, xpSesion, vidas, inicioItem;
 let inicioOk = null, enPausa = false, terminado = false, buf = [], bufF = [], ultimoEval = 0, ultimoR = null, viendoVideo = false;
 
 function armarItems(n) {
+  if (n.juego) return generarJuego(n);
   if (n.items) return n.items;
   if (n.practica) return mezclar([...n.practica.nuevas, ...n.practica.nuevas, ...mezclar(n.practica.antes).slice(0, 3)]).map((l) => ({ tipo: "letra", clave: l, nueva: false }));
   if (n.nombre) { const w = guardado.nombre || "ANA"; const fase = (examen) => [...w].map((l, pos) => ({ tipo: "letra", clave: l, palabra: w, pos, examen, nombre: true })); return [...fase(false), ...fase(true)]; }
@@ -340,14 +407,15 @@ async function empezarNivel(n) {
   $("vidas").classList.toggle("oculto", !!n.libre);
   $("xpChip").classList.toggle("oculto", !!n.libre);
   pintarXp(); viendoVideo = false; $("ejemplo").classList.add("oculto");
-  $("inicio").classList.add("oculto");
-  $("leccion").classList.remove("oculto");
-  pantalla = "leccion";
+  ir("leccion");
   mostrarItem();
+  $("verEjemplo").classList.toggle("oculto", !!n.juego);
+  if (n.juego) { enPausa = true; finJuego = Infinity; puntos = 0; palabrasOk = 0; }
   const mi = sesion;
   await iniciarCamara();
   if (mi !== sesion) return;
   if (handLandmarker) handLandmarker.setOptions({ numHands: items[indice].tipo === "frase" ? 2 : 1 });
+  if (n.juego) { await cuentaAtras(mi); return; }
   if (!viendoVideo) { inicioItem = performance.now(); inicioOk = null; } // el tiempo no corre mientras carga el modelo
 }
 
@@ -403,7 +471,7 @@ function mostrarItem() {
   } else if (it.tipo === "frase") {
     o.innerHTML = `<div class="sub">Practica esta frase</div><div class="frase">${FRASES[it.clave]}</div>`;
   } else {
-    o.innerHTML = `<div class="sub">${MOV_LETRAS.has(it.clave) ? "Letra con movimiento" : it.nueva ? "Letra nueva" : "Repaso"}</div><div class="letraGrande">${it.clave}</div>`;
+    o.innerHTML = `<div class="sub">${nivelActual.juego ? "¡Rápido!" : MOV_LETRAS.has(it.clave) ? "Letra con movimiento" : it.nueva ? "Letra nueva" : "Repaso"}</div><div class="letraGrande">${it.clave}</div>`;
   }
   if (it.tipo === "frase" || it.nueva) abrirVideo(false); else viendoVideo = false; // el video sale la primera vez
   $("confirmar").classList.toggle("oculto", it.tipo !== "frase" || frasePorCamara(it.clave));
@@ -423,6 +491,7 @@ $("reintentar").onclick = () => { $("final").classList.add("oculto"); empezarNiv
 $("confirmar").onclick = () => { if (!enPausa && !terminado) itemCompletado(); };
 
 function itemCompletado() {
+  if (nivelActual.juego) return completarJuego();
   if (!nivelActual.libre) actualizarRacha();
   cambiarXp(XP_POR_ITEM);
   enPausa = true;
@@ -619,7 +688,8 @@ function bucle() {
   const activo = !enPausa && !terminado && !viendoVideo;
 
   // Reloj (solo en letras)
-  if (it.tipo === "letra") {
+  if (nivelActual.juego) relojJuego();
+  else if (it.tipo === "letra") {
     const resta = Math.max(0, Math.ceil((LIMITE - (performance.now() - inicioItem)) / 1000));
     $("reloj").textContent = nivelActual.libre ? "Sin tiempo límite" : "Tiempo " + resta + " s";
     if (activo && resta <= 0 && !nivelActual.libre) perderVida();
@@ -662,7 +732,7 @@ function bucle() {
           if (n >= PASES) { itemCompletado(); return; }
         } else if (r.nivel === "ok") {
           if (inicioOk === null) inicioOk = performance.now();
-          const av = Math.min((performance.now() - inicioOk) / TIEMPO_REQUERIDO, 1);
+          const av = Math.min((performance.now() - inicioOk) / tReq(), 1);
           $("progreso").style.width = (av * 100) + "%";
           if (av >= 1) itemCompletado();
         } else { inicioOk = null; $("progreso").style.width = "0%"; }
@@ -682,6 +752,17 @@ function bucle() {
       inicioOk = null; pases = []; ultimoR = null; $("progreso").style.width = "0%";
     }
   }
+}
+
+// ---------- PWA: instalar ----------
+let promptInstalar = null;
+const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalar = e; if (!instalada) $("instalar").classList.remove("oculto"); });
+window.addEventListener("appinstalled", () => $("instalar").classList.add("oculto"));
+$("instalar").onclick = async () => { if (!promptInstalar) return; promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; $("instalar").classList.add("oculto"); };
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !instalada) {
+  $("instalar").textContent = "Cómo instalar en iPhone"; $("instalar").classList.remove("oculto");
+  $("instalar").onclick = () => alert("En Safari pulsa el botón Compartir y luego \"Añadir a pantalla de inicio\".");
 }
 
 pintarInicio();

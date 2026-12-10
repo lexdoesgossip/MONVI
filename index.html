@@ -2,11 +2,18 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Monvi</title>
   <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600;700&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20color%3D%22%23ffb3d1%22%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2254%22%20r%3D%2213%22%20fill%3D%22%23ffb3d1%22/%3E%3Ccircle%20cx%3D%2282%22%20cy%3D%2254%22%20r%3D%2213%22%20fill%3D%22%23ffb3d1%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2254%22%20r%3D%226%22%20fill%3D%22%23fff%22%20opacity%3D%22.55%22/%3E%3Ccircle%20cx%3D%2282%22%20cy%3D%2254%22%20r%3D%226%22%20fill%3D%22%23fff%22%20opacity%3D%22.55%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2252%22%20r%3D%2235%22%20fill%3D%22%23ffb3d1%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2264%22%20rx%3D%2223%22%20ry%3D%2218%22%20fill%3D%22%23fff%22%20opacity%3D%22.85%22/%3E%3Ccircle%20cx%3D%2239%22%20cy%3D%2248%22%20r%3D%224.5%22%20fill%3D%22%233a2f66%22/%3E%3Ccircle%20cx%3D%2261%22%20cy%3D%2248%22%20r%3D%224.5%22%20fill%3D%22%233a2f66%22/%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%2262%22%20r%3D%221.8%22%20fill%3D%22%233a2f66%22/%3E%3Ccircle%20cx%3D%2255%22%20cy%3D%2262%22%20r%3D%221.8%22%20fill%3D%22%233a2f66%22/%3E%3Cpath%20d%3D%22M42%2070Q50%2077%2058%2070%22%20stroke%3D%22%233a2f66%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b9a0f5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Monvi">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -36,13 +43,13 @@
     </div>
   </header>
 
-  <main id="inicio" class="pantalla">
+  <main id="menu" class="pantalla">
     <section class="hero">
       <div class="heroTexto">
         <p id="saludo" class="saludo oculto"></p>
         <h1>Aprende lengua de señas mexicana con tus propias manos</h1>
         <p>Ponte frente a la cámara, haz la seña y Monvi te dice qué ajustar. Sin presión: te puedes equivocar las veces que quieras.</p>
-        <a href="#mapa" class="boton">Vamos a los niveles <span class="flecha">&rarr;</span></a>
+        <a href="#" id="heroNiveles" class="boton">Vamos a los niveles <span class="flecha">&rarr;</span></a>
       </div>
       <div class="heroArte">
         <svg class="h1" style="color:#a9d2ff"><use href="#m3"/></svg>
@@ -52,20 +59,36 @@
         <svg class="est e2" style="color:#ffe08a"><use href="#estrella"/></svg>
       </div>
     </section>
-    <section class="libre">
-      <div class="libreTexto">
-        <svg class="libreMono" style="color:#ffb3d1"><use href="#m7"/></svg>
-        <h2>Práctica libre</h2>
-        <p>Escribe lo que quieras (tu nombre, un apodo, lo que se te ocurra) y Monvi te lo pone en letras para que lo deletrees.</p>
-        <div class="campo"><input id="textoLibre" type="text" maxlength="80" placeholder="Ej: Ana, o lo que quieras" aria-label="Texto para practicar"><button id="practicar">Practicar</button></div>
-      </div>
-    </section>
-    <h2 class="seccion">Tu camino, a tu ritmo</h2>
-    <div id="mapa"></div>
+    <div class="opciones">
+      <button class="nivel" id="irNiveles"><svg class="mascota"><use href="#m3"/></svg><span class="tit">Niveles</span><small>Aprende el abecedario paso a paso</small><span class="estado">Entrar</span></button>
+      <button class="nivel" id="irJuegos"><svg class="mascota"><use href="#m5"/></svg><span class="tit">Minijuegos</span><small>Practica contra el reloj</small><span class="estado">Entrar</span></button>
+    </div>
     <div class="herramientas">
+      <button id="instalar" class="secundario oculto">Instalar Monvi</button>
       <button id="cambiarNombre" class="secundario">Poner mi nombre</button>
       <button id="demo" class="secundario">Modo demo</button>
       <button id="reiniciar" class="secundario">Reiniciar progreso</button>
+    </div>
+  </main>
+
+  <main id="inicio" class="pantalla oculto">
+    <div class="cabeceraVista"><button id="atras1" class="secundario">&larr; Menú</button><h2 class="seccion">Tu camino, a tu ritmo</h2></div>
+    <div id="mapa"></div>
+  </main>
+
+  <main id="minijuegos" class="pantalla oculto">
+    <div class="cabeceraVista"><button id="atras2" class="secundario">&larr; Menú</button><h2 class="seccion">Minijuegos</h2></div>
+    <section class="libre">
+      <div class="libreTexto">
+        <svg class="libreMono" style="color:#ffb3d1"><use href="#m7"/></svg>
+        <h2>Modo sin presión</h2>
+        <p>Escribe lo que quieras (tu nombre, un apodo, lo que se te ocurra) y Monvi te lo pone en letras para que lo deletrees. Sin vidas ni reloj.</p>
+        <div class="campo"><input id="textoLibre" type="text" maxlength="80" placeholder="Ej: Ana, o lo que quieras" aria-label="Texto para practicar"><button id="practicar">Practicar</button></div>
+      </div>
+    </section>
+    <div class="juegos">
+      <article class="juego"><h3>Deletreo contrarreloj</h3><p>60 segundos. Deletrea las palabras que salgan; cada palabra completa te regala 3 segundos extra.</p><small id="recReloj"></small><button id="jReloj">Jugar</button></article>
+      <article class="juego"><h3>Letra relámpago</h3><p>30 segundos. Haz cuantas letras puedas, una tras otra.</p><small id="recRelampago"></small><button id="jRelampago">Jugar</button></article>
     </div>
   </main>
 
